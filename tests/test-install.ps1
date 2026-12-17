@@ -11,6 +11,7 @@ $global:FakeNpmExit = 0
 $global:FakeNpmCalls = @()
 $global:FakeNpxExit = 0
 $global:FakeNpxCalls = @()
+$global:FakeNodeCalls = @()
 
 function global:pi {
     $global:FakePiCalls += ($args -join ' ')
@@ -23,6 +24,10 @@ function global:npm {
 function global:npx {
     $global:FakeNpxCalls += ($args -join ' ')
     $global:LASTEXITCODE = $global:FakeNpxExit
+}
+function global:node {
+    $global:FakeNodeCalls += ($args -join ' ')
+    $global:LASTEXITCODE = 0
 }
 function Set-TestHome($path) {
     Set-Variable HOME -Value $path -Force -Scope Global
@@ -48,12 +53,16 @@ try {
     $agent = Join-Path $HOME '.pi/agent'
     Assert (@(Get-ChildItem -LiteralPath $agent -File).Count -eq 6) 'Expected six copied config files'
     Assert (Test-Path (Join-Path $agent 'lsp.json')) 'Expected LSP configuration'
+    Assert (@(Get-ChildItem (Join-Path $agent 'prompts') -File).Count -eq 3) 'Expected three prompt commands'
+    Assert (-not (Test-Path (Join-Path $agent 'settings.json.~1~'))) 'Copied ignored backup file'
     Assert ($global:FakeNpmCalls.Count -eq 1) 'Expected one LSP server install'
     Assert ($global:FakeNpmCalls[0] -eq "install --prefix $(Join-Path $agent 'lsp-servers') --no-save --package-lock=false --ignore-scripts basedpyright yaml-language-server vscode-langservers-extracted") 'Unexpected LSP server command'
     Assert ($global:FakePiCalls.Count -eq 1) 'Expected one Pi call'
     Assert ($global:FakePiCalls[0] -eq 'update --extensions') 'Unexpected Pi command'
-    Assert ($global:FakeNpxCalls.Count -eq 1) 'Expected one skills install'
-    Assert ($global:FakeNpxCalls[0] -eq '--yes skills add mattpocock/skills --global --agent pi --skill * --yes') 'Unexpected skills command'
+    Assert ($global:FakeNpxCalls.Count -eq 2) 'Expected two selective skills installs'
+    Assert ($global:FakeNpxCalls[0] -eq '--yes skills add mattpocock/skills --global --agent pi --skill grill-me --skill grill-with-docs --skill grilling --skill domain-modeling --yes') 'Unexpected grilling skills command'
+    Assert ($global:FakeNpxCalls[1] -eq '--yes skills add lucasmeijer/lucas-skills --global --agent pi --skill lplan --yes') 'Unexpected lplan command'
+    Assert ($global:FakeNodeCalls.Count -eq 1 -and $global:FakeNodeCalls[0] -like '*scripts*finalize-skills.mjs*') 'Missing skill finalizer'
     foreach ($file in Get-ChildItem -LiteralPath $agent -File) {
         Assert (-not ($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) 'Expected copies, not links'
     }
@@ -70,7 +79,7 @@ try {
     Assert (([System.IO.File]::ReadAllText($existing)) -eq '{"keep":true}') 'Existing config changed'
     Assert (@(Get-ChildItem -LiteralPath $conflictAgent -File).Count -eq 1) 'Conflict caused partial deployment'
     Assert ($global:FakePiCalls.Count -eq 1) 'Pi ran despite conflict'
-    Assert ($global:FakeNpxCalls.Count -eq 1) 'Skills installed despite conflict'
+    Assert ($global:FakeNpxCalls.Count -eq 2) 'Skills installed despite conflict'
 
     $failureHome = Join-Path $temp 'plugin failure'
     New-Item -ItemType Directory -Path $failureHome -Force | Out-Null
@@ -80,7 +89,7 @@ try {
     try { & $installer } catch { $failed = $_.Exception.Message -like 'Plugin installation failed*' }
     Assert $failed 'Expected plugin failure to propagate'
     Assert (Test-Path (Join-Path $HOME '.pi/agent/settings.json')) 'Config missing after plugin failure'
-    Assert ($global:FakeNpxCalls.Count -eq 1) 'Skills installed despite plugin failure'
+    Assert ($global:FakeNpxCalls.Count -eq 2) 'Skills installed despite plugin failure'
 
     $lspFailureHome = Join-Path $temp 'lsp failure'
     New-Item -ItemType Directory -Path $lspFailureHome -Force | Out-Null
@@ -91,7 +100,7 @@ try {
     try { & $installer } catch { $failed = $_.Exception.Message -like 'LSP server installation failed*' }
     Assert $failed 'Expected LSP server failure to propagate'
     Assert (Test-Path (Join-Path $HOME '.pi/agent/lsp.json')) 'Config missing after LSP server failure'
-    Assert ($global:FakeNpxCalls.Count -eq 1) 'Skills installed despite LSP server failure'
+    Assert ($global:FakeNpxCalls.Count -eq 2) 'Skills installed despite LSP server failure'
     $global:FakeNpmExit = 0
 
     $skillFailureHome = Join-Path $temp 'skill failure'
@@ -100,7 +109,7 @@ try {
     $global:FakePiExit = 0
     $global:FakeNpxExit = 8
     $failed = $false
-    try { & $installer } catch { $failed = $_.Exception.Message -like 'Skill installation failed*' }
+    try { & $installer } catch { $failed = $_.Exception.Message -like 'Grilling skills installation failed*' }
     Assert $failed 'Expected skill failure to propagate'
     Assert (Test-Path (Join-Path $HOME '.pi/agent/settings.json')) 'Config missing after skill failure'
     Write-Host 'PASS: Windows copy, skill installation, conflicts, and failure reporting'
@@ -109,7 +118,7 @@ try {
     $env:PI_CODING_AGENT_DIR = $originalAgentDir
     $env:PI_AGENT_DIR = $originalLspAgentDir
     $env:HOME = $originalEnvHome
-    Remove-Item function:pi, function:npm, function:npx
-    Remove-Variable FakePiExit, FakePiCalls, FakeNpmExit, FakeNpmCalls, FakeNpxExit, FakeNpxCalls -Scope Global
+    Remove-Item function:pi, function:npm, function:npx, function:node
+    Remove-Variable FakePiExit, FakePiCalls, FakeNpmExit, FakeNpxCalls, FakeNodeCalls -Scope Global
     Remove-Item -LiteralPath $temp -Recurse -Force
 }

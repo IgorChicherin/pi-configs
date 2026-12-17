@@ -1,5 +1,16 @@
 {
+  "prompts": {
+    "jsonOnly": "Return valid JSON only; no markdown or commentary. For user-memory extraction and validation, distinguish a storage request from its factual payload: in 'remember that FACT' or 'запомни: FACT', the remember phrase only authorizes storage and is not itself memory. Evaluate the explicitly stated factual payload normally; do not reject an otherwise eligible durable fact merely because it has this wrapper. Preserve exact evidence from the original user message. This exception never authorizes storing behavioral commands, task instructions, secrets, guesses, or transient information, even inside a remember request. Do not invent a fact or convert a command into one."
+  },
   "providers": {
+    "llm": {
+      "adapter": "pi-model",
+      "config": {
+        "candidates": ["openai/gpt-5.6-luna"],
+        "thinking": "off",
+        "maxTokens": 1200
+      }
+    },
     "embedding": {
       "adapter": "openai-compatible",
       "config": {

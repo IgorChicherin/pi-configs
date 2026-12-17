@@ -29,6 +29,9 @@ class InstallTests(unittest.TestCase):
         npx = bin_dir / 'npx'
         npx.write_text('#!/bin/sh\nprintf "%s\\n" "$@" >> "$HOME/skills-args"\nexit "${FAKE_NPX_EXIT:-0}"\n')
         npx.chmod(0o755)
+        node = bin_dir / 'node'
+        node.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/node-calls"\n')
+        node.chmod(0o755)
         self.env = dict(os.environ, HOME=str(self.home), PATH=f'{bin_dir}:{os.environ["PATH"]}')
         self.env.pop('PI_CODING_AGENT_DIR', None)
 
@@ -43,8 +46,12 @@ class InstallTests(unittest.TestCase):
         self.assertFalse((self.home / '.pi').is_symlink())
         self.assertFalse(agent.is_symlink())
         for source in (ROOT / 'pi/.pi/agent').iterdir():
-            self.assertTrue((agent / source.name).is_symlink())
-            self.assertEqual((agent / source.name).resolve(), source.resolve())
+            if source.is_dir():
+                for prompt in source.iterdir():
+                    self.assertTrue((agent / source.name / prompt.name).is_symlink())
+            else:
+                self.assertTrue((agent / source.name).is_symlink())
+                self.assertEqual((agent / source.name).resolve(), source.resolve())
         self.assertEqual((self.home / 'pi-calls').read_text(), 'update --extensions\n')
         self.assertEqual((self.home / 'lsp-args').read_text().splitlines(), [
             'install', '--prefix', str(agent / 'lsp-servers'), '--no-save',
@@ -52,12 +59,15 @@ class InstallTests(unittest.TestCase):
             'yaml-language-server', 'vscode-langservers-extracted',
         ])
         self.assertTrue((agent / 'lsp.json').is_symlink())
+        self.assertFalse((agent / 'settings.json.~1~').exists())
         self.assertEqual((self.home / 'skills-args').read_text().splitlines(), [
             '--yes', 'skills', 'add', 'mattpocock/skills', '--global',
-            '--agent', 'pi', '--skill', '*', '--yes',
-            '--yes', 'skills', 'add', 'evgenyigumnov/subtask4llm', '--global',
-            '--agent', 'pi', '--skill', '*', '--yes',
+            '--agent', 'pi', '--skill', 'grill-me', '--skill', 'grill-with-docs',
+            '--skill', 'grilling', '--skill', 'domain-modeling', '--yes',
+            '--yes', 'skills', 'add', 'lucasmeijer/lucas-skills', '--global',
+            '--agent', 'pi', '--skill', 'lplan', '--yes',
         ])
+        self.assertIn('scripts/finalize-skills.mjs', (self.home / 'node-calls').read_text())
         (agent / 'runtime-check').write_text('local')
         self.assertFalse((ROOT / 'pi/.pi/agent/runtime-check').exists())
 

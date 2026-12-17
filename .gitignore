@@ -6,6 +6,11 @@
 !/pi/.pi/agent/active-memory.json
 !/pi/.pi/agent/lsp.json
 !/pi/.pi/agent/models.json
+!/pi/.pi/agent/prompts/
+/pi/.pi/agent/prompts/*
+!/pi/.pi/agent/prompts/lplan.md
+!/pi/.pi/agent/prompts/grill-with-me.md
+!/pi/.pi/agent/prompts/grill-with-docs.md
 
 # Credentials and local artifacts, wherever they appear.
 **/auth.json

@@ -1,22 +1,22 @@
 {
-  "defaultModel": "gpt-6-luna",
-  "defaultProvider": "openai",
+  "defaultModel": "openai/gpt-6-astra",
   "enabledModels": [
     "openai/gpt-6-luna",
     "openai/gpt-6-sol",
-    "openai/gpt-6-astra",
-    "ollama/pierreprudh/gemma4-12b-mtp:latest",
-    "ollama/mannix/Bonsai-2-27B:mtp-ptq1_0",
-    "ollama/hf.co/unsloth/Qwen3.5-9B-MTP-GGUF:Q4_K_M"
+    "openai/gpt-6-astra"
   ],
   "packages": [
     "npm:pi-lsp",
     "npm:billion-context",
     "npm:pi-active-memory",
-    "npm:pi-ollama",
-    "npm:@ollama/pi-web-search",
     "git:github.com/DietrichGebert/ponytail",
     "git:github.com/v2nic/pi-caveman"
   ],
-  "hideThinkingBlock": true
+  "hideThinkingBlock": true,
+  "defaultThinkingLevel": "medium",
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 17768,
+    "keepRecentTokens": 4000
+  }
 }

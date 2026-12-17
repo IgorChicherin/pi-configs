@@ -14,7 +14,7 @@
           "reasoning": true
         },
         {
-          "contextWindow": 60000,
+          "contextWindow": 65535,
           "id": "mannix/Bonsai-2-27B:mtp-ptq1_0",
           "input": [
             "text"
@@ -26,8 +26,7 @@
           "contextWindow": 131072,
           "id": "hf.co/unsloth/Qwen3.5-9B-MTP-GGUF:Q4_K_M",
           "input": [
-            "text",
-            "image"
+            "text"
           ],
           "reasoning": true
         }
